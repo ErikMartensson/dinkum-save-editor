@@ -266,4 +266,5 @@ export interface QuickEditFields {
   permitPoints: number;
   isCreative: boolean;
   hasBeenCreative: boolean;
+  dayNumber: number;
 }

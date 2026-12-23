@@ -1,9 +1,22 @@
-import { useComputed, useSignal } from "@preact/signals";
+import { useComputed, useSignal, useSignalEffect } from "@preact/signals";
+import {
+  describeDayNumber,
+  fromDayNumber,
+  isDayNumber,
+  toDayNumber,
+} from "../utils/date.ts";
 import { filename, saveData } from "../utils/state.ts";
 import type { DinkumSaveData, QuickEditFields } from "../utils/types.ts";
 
 export default function QuickEdit() {
   const isDirty = useSignal(false);
+  // What's been typed in the day number box, for the live date preview
+  const typedDay = useSignal<string | null>(null);
+
+  useSignalEffect(() => {
+    saveData.value;
+    typedDay.value = null;
+  });
 
   // Extract quick edit fields from save data
   const fields = useComputed<QuickEditFields | null>(() => {
@@ -24,6 +37,7 @@ export default function QuickEdit() {
       permitPoints: saveData.value.licences.value.permitPoints,
       isCreative: saveData.value.playerInfo.value.isCreative,
       hasBeenCreative: saveData.value.playerInfo.value.hasBeenCreative,
+      dayNumber: toDayNumber(saveData.value.date.value),
     };
   });
 
@@ -33,6 +47,10 @@ export default function QuickEdit() {
     const newPlayerName = (
       document.getElementById("playerName") as HTMLInputElement
     ).value;
+
+    const dayNumber = Number(
+      (document.getElementById("dayNumber") as HTMLInputElement).value,
+    );
 
     // Create updated save data
     const updated: DinkumSaveData = {
@@ -75,6 +93,14 @@ export default function QuickEdit() {
           hasBeenCreative: (
             document.getElementById("hasBeenCreative") as HTMLInputElement
           ).checked,
+        },
+      },
+      date: {
+        ...saveData.value.date,
+        value: {
+          ...saveData.value.date.value,
+          // Keep the current date if the box is empty or out of range
+          ...(isDayNumber(dayNumber) ? fromDayNumber(dayNumber) : {}),
         },
       },
       licences: {
@@ -122,6 +148,8 @@ export default function QuickEdit() {
   if (!fields.value) {
     return;
   }
+
+  const previewDay = Number(typedDay.value ?? fields.value.dayNumber);
 
   return (
     <div class="rounded-lg shadow-lg border-2 border-dinkum-primary p-6">
@@ -298,6 +326,35 @@ export default function QuickEdit() {
             onInput={handleChange}
             class="w-full px-3 py-2 border-2 border-dinkum-primary rounded-md bg-dinkum-beige text-dinkum-tertiary font-mclaren focus:outline-none focus:ring-2 focus:ring-dinkum-secondary focus:border-dinkum-secondary"
           />
+        </div>
+
+        <div class="border-t-2 border-dinkum-primary pt-4">
+          <h3 class="text-lg font-bold text-dinkum-tertiary font-mclaren mb-2">
+            Date
+          </h3>
+          <label
+            for="dayNumber"
+            class="block text-sm font-medium mb-1 font-mclaren"
+          >
+            Day Number
+          </label>
+          <input
+            type="number"
+            id="dayNumber"
+            min="1"
+            step="1"
+            defaultValue={fields.value.dayNumber}
+            onInput={(event) => {
+              typedDay.value = event.currentTarget.value;
+              handleChange();
+            }}
+            class="w-full px-3 py-2 border-2 border-dinkum-primary rounded-md bg-dinkum-beige text-dinkum-tertiary font-mclaren focus:outline-none focus:ring-2 focus:ring-dinkum-secondary focus:border-dinkum-secondary"
+          />
+          <p class="text-xs font-mclaren mt-1">
+            {isDayNumber(previewDay)
+              ? describeDayNumber(previewDay)
+              : "Enter a whole number of 1 or more, or the date won't change."}
+          </p>
         </div>
 
         <div class="grid grid-cols-1 md:grid-cols-2 gap-4 pt-2">
